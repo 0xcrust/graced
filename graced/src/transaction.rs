@@ -27,7 +27,11 @@ use solana_transaction_status::{Reward, option_serializer::OptionSerializer};
 use solana_vote_program::vote_instruction::VoteInstruction;
 use std::{collections::HashMap, str::FromStr, sync::Arc};
 use thiserror::Error;
-use yellowstone_grpc_proto::{geyser::SubscribeUpdateTransactionInfo, prelude as proto};
+
+#[cfg(feature = "laserstream")]
+use laserstream_core_proto::prelude as proto;
+#[cfg(not(feature = "laserstream"))]
+use yellowstone_grpc_proto::prelude as proto;
 
 use crate::transaction::instruction::TransactionStack;
 
@@ -296,7 +300,7 @@ pub fn unified_tx_from_grpc(
 ) -> Result<SolanaTx, GrpcConvertError> {
     let slot = update.slot;
 
-    let SubscribeUpdateTransactionInfo {
+    let proto::SubscribeUpdateTransactionInfo {
         transaction,
         meta,
         is_vote,

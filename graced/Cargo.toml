@@ -7,6 +7,9 @@ license = "MIT OR Apache-2.0"
 repository = "https://github.com/0xcrust/graced"
 documentation = "https://docs.rs/graced"
 
+[features]
+laserstream = ["dep:laserstream-core-proto"]
+
 [dependencies]
 anchor-lang = {workspace = true}
 anyhow = {workspace = true}
@@ -39,7 +42,7 @@ spl-token-2022-interface = {workspace = true}
 spl-token-interface = {workspace = true}
 thiserror = {workspace = true}
 yellowstone-grpc-proto = {workspace = true}
-#laserstream-core-proto = "11.2.0"
+laserstream-core-proto = {workspace = true, optional = true}
 
 [dev-dependencies]
 dotenv = "0.15.0"

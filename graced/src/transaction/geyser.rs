@@ -1,4 +1,5 @@
 use {
+    super::proto,
     solana_account_decoder::parse_token::UiTokenAmount,
     solana_hash::{HASH_BYTES, Hash},
     solana_message::{
@@ -15,7 +16,6 @@ use {
         InnerInstruction, InnerInstructions, Reward, RewardType, TransactionStatusMeta,
         TransactionTokenBalance,
     },
-    yellowstone_grpc_proto::prelude as proto,
 };
 
 type CreateResult<T> = Result<T, &'static str>;
@@ -196,6 +196,8 @@ pub fn create_reward(reward: proto::Reward) -> CreateResult<Reward> {
             .map_err(|_| "failed to parse reward_type")?
         {
             proto::RewardType::DeactivatedStake => None,
+            #[cfg(feature = "laserstream")]
+            proto::RewardType::VatDebit => None,
             proto::RewardType::Unspecified => None,
             proto::RewardType::Fee => Some(RewardType::Fee),
             proto::RewardType::Rent => Some(RewardType::Rent),

@@ -8,6 +8,16 @@ belong to a recognized aggregator (router) or AMM program, figuring out
 which programs were touched, in what order, and how tokens flowed from input
 to output.
 
+## gRPC transaction types
+
+By default, `SolanaTx::try_from` and `unified_tx_from_grpc` accept Yellowstone
+`SubscribeUpdateTransaction` values. Enable the `laserstream` feature on
+`graced` to use `laserstream_core_proto` values instead.
+
+```sh
+cargo build -p graced --features laserstream
+```
+
 ## CLI
 
 `cargo-graced` is a companion binary that fetches one or more Solana
