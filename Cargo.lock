@@ -849,7 +849,7 @@ dependencies = [
 
 [[package]]
 name = "cargo-graced"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anchor-lang",
  "anchor-spl",
@@ -1869,7 +1869,7 @@ dependencies = [
 
 [[package]]
 name = "graced"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anchor-lang",
  "anyhow",
