@@ -15,7 +15,7 @@ const SWAP_V2: &[u8] = &[43, 4, 237, 11, 26, 201, 30, 98];
 
 const VAULT_PROGRAM: Pubkey = pubkey!("vo1tWgqZMjG61Z2T9qUaMYKqZ75CYzMuaZ2LZP1n7HV");
 
-pub fn parse<T: SolanaInstruction>(view: IxView<T>) -> Result<Option<DexSwap>, ParseError> {
+pub fn parse<T: SolanaInstruction>(view: &IxView<T>) -> Result<Option<DexSwap>, ParseError> {
     let IxView {
         ix, keys, balance, ..
     } = view;
@@ -31,15 +31,14 @@ pub fn parse<T: SolanaInstruction>(view: IxView<T>) -> Result<Option<DexSwap>, P
         _ => return Ok(None),
     };
 
-    let mut transfers = parse_multiple_token_transfers(&keys, ix.inner_instructions())?;
+    let mut transfers = parse_multiple_token_transfers(keys, ix.inner_instructions())?;
 
     let withdraw_ix = ix
         .inner_instructions()
         .find_map(|ix| {
             let program_id = keys.get(ix.program_id())?;
             if *program_id == VAULT_PROGRAM {
-                parse_token_transfer(&keys, ix.accounts(), &ix.data().ok()?, ix.program_id())
-                    .ok()?
+                parse_token_transfer(keys, ix.accounts(), &ix.data().ok()?, ix.program_id()).ok()?
             } else {
                 None
             }
@@ -48,7 +47,7 @@ pub fn parse<T: SolanaInstruction>(view: IxView<T>) -> Result<Option<DexSwap>, P
     transfers.push(withdraw_ix);
 
     let info = get_swap_info_from_token_transfers(
-        &balance,
+        balance,
         transfers,
         input_vault,
         output_vault,

@@ -15,18 +15,18 @@ use crate::{
         DISALLOWED, Program, Swap,
         graph::{SwapGraph, SwapGraphError},
     },
-    transaction::instruction::{Path, SolanaInstruction},
+    transaction::instruction::{Path, SolanaInstruction, StackIx},
     util::transfer::{TokenTransfer, parse_multiple_token_transfers},
 };
 
 use solana_pubkey::Pubkey;
 
 #[derive(Debug, Clone)]
-pub struct AggregatorSwap {
+pub struct AggregatorSwap<T = StackIx> {
     pub program: Program,
     pub user: Pubkey,
     pub swap: Option<Swap>,
-    pub routes: Routes,
+    pub routes: Routes<T>,
 }
 
 pub fn is_aggregator(program: &Program) -> bool {
@@ -41,9 +41,9 @@ pub fn is_aggregator(program: &Program) -> bool {
 }
 
 pub fn parse<T: SolanaInstruction>(
-    ix: IxView<T>,
+    ix: &IxView<T>,
     program: &Program,
-) -> Result<Option<AggregatorSwap>, ParseError> {
+) -> Result<Option<AggregatorSwap<T>>, ParseError> {
     match program {
         Program::AxiomTrade => axiom::parse(ix),
         Program::DflowAgg => dflow::parse(ix),
@@ -54,8 +54,8 @@ pub fn parse<T: SolanaInstruction>(
     }
 }
 
-impl<'a, T: SolanaInstruction> IxView<'a, T> {
-    fn aggregator_routes(&self) -> Result<Routes, ParseError> {
+impl<T: SolanaInstruction> IxView<T> {
+    fn aggregator_routes(&self) -> Result<Routes<T>, ParseError> {
         Ok(Routes(
             self.ix
                 .inner_instructions()
@@ -72,10 +72,13 @@ impl<'a, T: SolanaInstruction> IxView<'a, T> {
                 })
                 .map(|view| {
                     let program = view.program()?;
-                    let ix = view.ix;
+                    let ix = &view.ix;
 
-                    Ok(match super::dex::parse(view, &program)? {
-                        Some(dex) => Route::Decoded(dex),
+                    Ok(match super::dex::parse(&view, &program)? {
+                        Some(dex) => Route::Decoded {
+                            dex,
+                            ix: view.clone(),
+                        },
                         None => {
                             let transfers =
                                 parse_multiple_token_transfers(&self.keys, ix.inner_instructions())
@@ -84,6 +87,7 @@ impl<'a, T: SolanaInstruction> IxView<'a, T> {
                                 program,
                                 path: ix.path().clone(),
                                 transfers,
+                                ix: view,
                             }
                         }
                     })
@@ -94,9 +98,9 @@ impl<'a, T: SolanaInstruction> IxView<'a, T> {
 }
 
 #[derive(Debug, Clone)]
-pub struct Routes(Vec<Route>);
+pub struct Routes<T = StackIx>(Vec<Route<T>>);
 
-impl Routes {
+impl<T> Routes<T> {
     pub(super) fn swap(&self) -> Result<Swap, RouteError> {
         let swaps = if self.0.iter().any(|route| !route.is_decoded()) {
             to_swaps(&self.0)?
@@ -104,7 +108,7 @@ impl Routes {
             self.0
                 .iter()
                 .map(|route| match route {
-                    Route::Decoded(dex) => dex.swap,
+                    Route::Decoded { dex, .. } => dex.swap,
                     _ => unreachable!("checked above"),
                 })
                 .collect()
@@ -121,24 +125,28 @@ impl Routes {
         self.0.is_empty()
     }
 
-    pub fn iter(&self) -> impl Iterator<Item = &Route> {
+    pub fn iter(&self) -> impl Iterator<Item = &Route<T>> {
         self.0.iter()
     }
 }
 
 #[derive(Debug, Clone)]
-pub enum Route {
-    Decoded(DexSwap),
+pub enum Route<T = StackIx> {
+    Decoded {
+        dex: DexSwap,
+        ix: IxView<T>,
+    },
     Undecoded {
         program: Program,
         path: Path,
         transfers: Vec<TokenTransfer>,
+        ix: IxView<T>,
     },
 }
 
-impl Route {
+impl<T> Route<T> {
     fn is_decoded(&self) -> bool {
-        matches!(self, Route::Decoded(_))
+        matches!(self, Route::Decoded { .. })
     }
 }
 
@@ -166,11 +174,11 @@ enum LegShape {
     Candidates(MintAmount, MintAmount),
 }
 
-fn to_swaps(routes: &[Route]) -> Result<Vec<Swap>, RouteError> {
+fn to_swaps<T>(routes: &[Route<T>]) -> Result<Vec<Swap>, RouteError> {
     let mut shapes: Vec<LegShape> = routes
         .iter()
         .map(|r| match r {
-            Route::Decoded(dex_swap) => Ok(LegShape::Known(dex_swap.swap)),
+            Route::Decoded { dex, .. } => Ok(LegShape::Known(dex.swap)),
             Route::Undecoded { transfers, .. } => candidates_from_transfers(transfers),
         })
         .collect::<Result<_, _>>()?;

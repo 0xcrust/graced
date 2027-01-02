@@ -10,7 +10,7 @@ const BUY_EXACT_OUT: &[u8] = &[24, 211, 116, 40, 105, 3, 153, 56];
 const SELL_EXACT_IN: &[u8] = &[149, 39, 222, 155, 211, 124, 152, 26];
 const SELL_EXACT_OUT: &[u8] = &[95, 200, 71, 34, 8, 9, 11, 166];
 
-pub fn parse<T: SolanaInstruction>(view: IxView<T>) -> Result<Option<DexSwap>, ParseError> {
+pub fn parse<T: SolanaInstruction>(view: &IxView<T>) -> Result<Option<DexSwap>, ParseError> {
     let IxView {
         ix, keys, balance, ..
     } = view;
@@ -27,7 +27,7 @@ pub fn parse<T: SolanaInstruction>(view: IxView<T>) -> Result<Option<DexSwap>, P
         _ => return Ok(None),
     };
 
-    let info = get_swap_info(&balance, &keys, ix, base_vault, quote_vault, user, true)?
+    let info = get_swap_info(balance, keys, ix, base_vault, quote_vault, user, true)?
         .ok_or(ParseError::NoDetailsFound)?;
 
     Ok(Some(DexSwap {

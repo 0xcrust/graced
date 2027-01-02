@@ -15,7 +15,7 @@ use crate::transaction::SolanaTx;
 /// [`inner_instructions`]: SolanaInstruction::inner_instructions
 pub trait SolanaInstruction
 where
-    Self: Sized,
+    Self: Sized + Clone,
 {
     /// The accounts referenced by this instruction, represented as indices
     /// into the root transaction's list of addresses

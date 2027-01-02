@@ -8,7 +8,7 @@ use crate::{
 const SWAP: u8 = 4;
 const SWAP_V2: u8 = 13;
 
-pub fn parse<T: SolanaInstruction>(view: IxView<T>) -> Result<Option<DexSwap>, ParseError> {
+pub fn parse<T: SolanaInstruction>(view: &IxView<T>) -> Result<Option<DexSwap>, ParseError> {
     let IxView {
         ix, keys, balance, ..
     } = view;
@@ -26,7 +26,7 @@ pub fn parse<T: SolanaInstruction>(view: IxView<T>) -> Result<Option<DexSwap>, P
         _ => return Ok(None),
     };
 
-    let info = get_swap_info(&balance, &keys, ix, base_vault, quote_vault, user, true)?
+    let info = get_swap_info(balance, keys, ix, base_vault, quote_vault, user, true)?
         .ok_or(ParseError::NoDetailsFound)?;
 
     Ok(Some(DexSwap {

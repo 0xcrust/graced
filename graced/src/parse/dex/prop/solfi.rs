@@ -11,12 +11,9 @@ use crate::{
 
 const SWAP: u8 = 7;
 
-pub fn parse<T: SolanaInstruction>(ix: IxView<T>) -> Result<Option<DexSwap>, ParseError> {
+pub fn parse<T: SolanaInstruction>(ix: &IxView<T>) -> Result<Option<DexSwap>, ParseError> {
     let IxView {
-        ix,
-        ref keys,
-        balance,
-        ..
+        ix, keys, balance, ..
     } = ix;
 
     let data = ix.data()?;
@@ -29,8 +26,7 @@ pub fn parse<T: SolanaInstruction>(ix: IxView<T>) -> Result<Option<DexSwap>, Par
     let (_token_a, _token_b, market, user, pool_token_a, pool_token_b) =
         (accs[8], accs[9], accs[1], accs[0], accs[4], accs[5]);
 
-    let Some(swap_info) =
-        get_swap_info(&balance, keys, ix, pool_token_a, pool_token_b, user, true)?
+    let Some(swap_info) = get_swap_info(balance, keys, ix, pool_token_a, pool_token_b, user, true)?
     else {
         return Ok(None);
     };

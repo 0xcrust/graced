@@ -14,12 +14,9 @@ const SWAP_V2: &[u8] = &[43, 4, 237, 11, 26, 201, 30, 98];
 
 const SWAP_EVENT: &[u8] = &[64, 198, 205, 232, 38, 8, 113, 226];
 
-pub fn parse<T: SolanaInstruction>(view: IxView<T>) -> Result<Option<DexSwap>, ParseError> {
+pub fn parse<T: SolanaInstruction>(view: &IxView<T>) -> Result<Option<DexSwap>, ParseError> {
     let IxView {
-        ix,
-        ref keys,
-        ref balance,
-        ..
+        ix, keys, balance, ..
     } = view;
 
     let data = ix.data()?;
@@ -34,7 +31,7 @@ pub fn parse<T: SolanaInstruction>(view: IxView<T>) -> Result<Option<DexSwap>, P
 
     let program = Program::RaydiumClmm;
 
-    let log = parse_log(&view)?;
+    let log = parse_log(view)?;
 
     let swap = match log {
         Some(event) => {

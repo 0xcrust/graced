@@ -15,7 +15,7 @@ pub fn is_amm(program: &Program) -> bool {
 }
 
 pub fn parse<T: SolanaInstruction>(
-    view: IxView<T>,
+    view: &IxView<T>,
     program: &Program,
 ) -> Result<Option<DexSwap>, ParseError> {
     match program {

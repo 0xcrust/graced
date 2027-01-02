@@ -28,7 +28,7 @@ pub mod util;
 use crate::{
     parse::aggregator::AggregatorSwap,
     swap::DISALLOWED,
-    transaction::SolanaTx,
+    transaction::{SolanaTx, instruction::StackIx},
     util::{accounts::AccountKeys, balances::TxBalance, logs::TxLogs, transfer::TokenParseError},
 };
 
@@ -61,7 +61,7 @@ use crate::{
 /// - Returns `ParseTxError::Ix` if a recognized instruction fails to parse.
 pub fn parse_transaction<E: std::error::Error + 'static, T: TryInto<SolanaTx, Error = E>>(
     tx: T,
-) -> Result<Vec<Parsed>, ParseTxError> {
+) -> Result<Vec<Parsed<StackIx>>, ParseTxError> {
     let tx = tx
         .try_into()
         .map_err(|e| ParseTxError::Convert(Box::new(e)))?;
@@ -77,9 +77,9 @@ pub fn parse_transaction<E: std::error::Error + 'static, T: TryInto<SolanaTx, Er
             if DISALLOWED.contains(program_id) {
                 return None;
             }
-            let view = IxView::new(&ix, keys.clone(), logs.clone(), balance.clone());
+            let view = IxView::new(ix, keys.clone(), logs.clone(), balance.clone());
             Some(
-                parse_instruction(view)
+                parse_instruction(&view)
                     .transpose()?
                     .map_err(ParseTxError::from),
             )
@@ -93,8 +93,8 @@ pub fn parse_transaction<E: std::error::Error + 'static, T: TryInto<SolanaTx, Er
 /// Returns `Ok(None)` if the instruction's program isn't a recognized
 /// aggregator or AMM.
 pub fn parse_instruction<T: SolanaInstruction>(
-    view: IxView<T>,
-) -> Result<Option<Parsed>, WithTrace<ParseError>> {
+    view: &IxView<T>,
+) -> Result<Option<Parsed<T>>, WithTrace<ParseError>> {
     with_trace(view, parse_instruction_internal)
 }
 
@@ -104,14 +104,17 @@ pub fn parse_instruction<T: SolanaInstruction>(
 /// Returns `Ok(None)` if the program is neither a recognized aggregator nor
 /// a recognized dex/AMM.
 fn parse_instruction_internal<T: SolanaInstruction>(
-    view: IxView<T>,
-) -> Result<Option<Parsed>, ParseError> {
+    view: &IxView<T>,
+) -> Result<Option<Parsed<T>>, ParseError> {
     let program = view.program()?;
 
     Ok(if aggregator::is_aggregator(&program) {
         aggregator::parse(view, &program)?.map(Parsed::Aggregator)
     } else if dex::is_amm(&program) {
-        dex::parse(view, &program)?.map(Parsed::Dex)
+        dex::parse(view, &program)?.map(|dex| Parsed::Dex {
+            dex,
+            ix: view.clone(),
+        })
     } else {
         None
     })
@@ -119,16 +122,17 @@ fn parse_instruction_internal<T: SolanaInstruction>(
 
 /// A single instruction paired with the shared context needed to parse it:
 /// the transaction's account keys, decoded program logs, and balance deltas.
-pub struct IxView<'a, T> {
-    ix: &'a T,
+#[derive(Debug, Clone)]
+pub struct IxView<T> {
+    ix: T,
     keys: AccountKeys,
     logs: TxLogs,
     balance: TxBalance,
 }
 
-impl<'a, T: SolanaInstruction> IxView<'a, T> {
+impl<T: SolanaInstruction> IxView<T> {
     /// Builds a view over `ix` using the given shared parsing context.
-    fn new(ix: &'a T, keys: AccountKeys, logs: TxLogs, balance: TxBalance) -> Self {
+    fn new(ix: T, keys: AccountKeys, logs: TxLogs, balance: TxBalance) -> Self {
         Self {
             ix,
             keys,
@@ -140,9 +144,9 @@ impl<'a, T: SolanaInstruction> IxView<'a, T> {
     /// Re-scopes an existing view to a different instruction `ix`, typically
     /// one of `from`'s inner instructions, cloning `from`'s shared context
     /// rather than rebuilding it.
-    fn new_cloned<'b>(ix: &'b T, from: &IxView<'a, T>) -> IxView<'b, T> {
+    fn new_cloned(ix: &T, from: &IxView<T>) -> IxView<T> {
         IxView {
-            ix,
+            ix: ix.clone(),
             keys: from.keys.clone(),
             logs: from.logs.clone(),
             balance: from.balance.clone(),
@@ -166,11 +170,11 @@ impl<'a, T: SolanaInstruction> IxView<'a, T> {
 
 /// A successfully parsed swap.
 #[derive(Debug, Clone)]
-pub enum Parsed {
+pub enum Parsed<T = StackIx> {
     /// A swap routed through an aggregator program.
-    Aggregator(AggregatorSwap),
+    Aggregator(AggregatorSwap<T>),
     /// A swap executed directly against a dex/AMM program.
-    Dex(DexSwap),
+    Dex { dex: DexSwap, ix: IxView<T> },
 }
 
 /// A swap parsed from an AMM instruction.
@@ -254,8 +258,8 @@ pub enum ParseError {
 /// instruction's [`Path`] and, if it could be resolved, its [`Program`], so
 /// callers can trace a parse failure back to its exact instruction.
 fn with_trace<T: SolanaInstruction, E, R>(
-    view: IxView<T>,
-    f: impl Fn(IxView<T>) -> Result<Option<R>, E>,
+    view: &IxView<T>,
+    f: impl Fn(&IxView<T>) -> Result<Option<R>, E>,
 ) -> Result<Option<R>, WithTrace<E>> {
     let path = view.ix.path().clone();
     let program = view.keys.get(view.ix.program_id()).map(Program::from);

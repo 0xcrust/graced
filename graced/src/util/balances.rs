@@ -14,7 +14,7 @@ use thiserror::Error;
 
 use crate::{transaction::TxMetadata, util::accounts::AccountKeys};
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct TxBalance {
     keys: AccountKeys,
     meta: Arc<TxMetadata>,

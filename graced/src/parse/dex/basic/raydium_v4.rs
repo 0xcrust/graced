@@ -15,7 +15,7 @@ const SWAP_BASE_OUT_V2: u8 = 17;
 
 const V1_ACCOUNTS_LENGTH: usize = 17;
 
-pub fn parse<T: SolanaInstruction>(view: IxView<T>) -> Result<Option<DexSwap>, ParseError> {
+pub fn parse<T: SolanaInstruction>(view: &IxView<T>) -> Result<Option<DexSwap>, ParseError> {
     let data = view.ix.data()?;
     let Some(discriminator) = data.first() else {
         return Ok(None);
@@ -58,7 +58,7 @@ pub fn parse<T: SolanaInstruction>(view: IxView<T>) -> Result<Option<DexSwap>, P
         _ => unreachable!(),
     };
 
-    let event = match parse_log(&view, base_in) {
+    let event = match parse_log(view, base_in) {
         Ok(Some(event)) => Some(event),
         Ok(None) | Err(_) => None,
     };
@@ -80,7 +80,7 @@ pub fn parse<T: SolanaInstruction>(view: IxView<T>) -> Result<Option<DexSwap>, P
             let Some(info) = get_swap_info(
                 &view.balance,
                 &view.keys,
-                view.ix,
+                &view.ix,
                 coin_vault,
                 pc_vault,
                 user,

@@ -180,14 +180,14 @@ fn collect_mints(swaps: &[Parsed]) -> Vec<Pubkey> {
 
     for parsed in swaps {
         match parsed {
-            Parsed::Dex(dex) => add_swap(&dex.swap, &mut set),
+            Parsed::Dex { dex, .. } => add_swap(&dex.swap, &mut set),
             Parsed::Aggregator(agg) => {
                 if let Some(swap) = &agg.swap {
                     add_swap(swap, &mut set);
                 }
                 for route in agg.routes.iter() {
                     match route {
-                        Route::Decoded(dex) => add_swap(&dex.swap, &mut set),
+                        Route::Decoded { dex, .. } => add_swap(&dex.swap, &mut set),
                         Route::Undecoded { transfers, .. } => {
                             for t in transfers {
                                 if let Some(mint) = t.mint {
@@ -301,7 +301,7 @@ fn print_tree(swaps: &[Parsed], detail: Detail, mints: &MintMap) {
     for (i, parsed) in swaps.iter().enumerate() {
         let branch = if i == last { "\\-" } else { "|-" };
         match parsed {
-            Parsed::Dex(dex) => print_dex_tree(dex, branch, "  ", mints),
+            Parsed::Dex { dex, .. } => print_dex_tree(dex, branch, "  ", mints),
             Parsed::Aggregator(agg) => print_aggregator_tree(agg, branch, "  ", detail, mints),
         }
     }
@@ -360,12 +360,15 @@ fn print_aggregator_tree(
         for (i, route) in agg.routes.iter().enumerate() {
             let rb = if i == last { "\\-" } else { "|-" };
             match route {
-                Route::Decoded(dex) => print_dex_tree(dex, &format!("[{i}] {rb}"), &ri, mints),
+                Route::Decoded { dex, .. } => {
+                    print_dex_tree(dex, &format!("[{i}] {rb}"), &ri, mints)
+                }
                 Route::Undecoded {
                     program,
                     path,
                     transfers,
-                } => print_undecoded_tree(program, path, transfers, i, rb, &ri, mints),
+                    ..
+                } => print_undecoded_tree(program, path, &transfers[..], i, rb, &ri, mints),
             }
         }
     }
@@ -429,7 +432,7 @@ fn mint_label_str(mint: &Pubkey, mints: &MintMap) -> String {
 fn print_compact(swaps: &[Parsed], detail: Detail, mints: &MintMap) {
     for parsed in swaps {
         match parsed {
-            Parsed::Dex(dex) => println!(
+            Parsed::Dex { dex, .. } => println!(
                 "{} {:<12} user {} market {}  {}",
                 "[DEX]".cyan().bold(),
                 dex.program.to_string(),
@@ -454,7 +457,7 @@ fn print_compact(swaps: &[Parsed], detail: Detail, mints: &MintMap) {
                 if detail == Detail::Full {
                     for (i, route) in agg.routes.iter().enumerate() {
                         match route {
-                            Route::Decoded(dex) => println!(
+                            Route::Decoded { dex, .. } => println!(
                                 "    {} [{i}] {:<12} user {} market {}  {}",
                                 "L>".dimmed(),
                                 dex.program.to_string(),
@@ -466,6 +469,7 @@ fn print_compact(swaps: &[Parsed], detail: Detail, mints: &MintMap) {
                                 program,
                                 path,
                                 transfers,
+                                ..
                             } => println!(
                                 "    {} [{i}] undecoded via {program} (path {path}, {} transfers)",
                                 "L>".dimmed(),
@@ -488,7 +492,7 @@ fn print_table(swaps: &[Parsed], detail: Detail, mints: &MintMap) {
 
     for parsed in swaps {
         match parsed {
-            Parsed::Dex(dex) => {
+            Parsed::Dex { dex, .. } => {
                 table.add_row(vec![
                     Cell::new("DEX").fg(Color::Cyan),
                     Cell::new(dex.program.to_string()),
@@ -534,7 +538,7 @@ fn print_table(swaps: &[Parsed], detail: Detail, mints: &MintMap) {
                 if detail == Detail::Full {
                     for (i, route) in agg.routes.iter().enumerate() {
                         match route {
-                            Route::Decoded(dex) => {
+                            Route::Decoded { dex, .. } => {
                                 table.add_row(vec![
                                     Cell::new(format!("  L[{i}]")),
                                     Cell::new(dex.program.to_string()),
@@ -564,6 +568,7 @@ fn print_table(swaps: &[Parsed], detail: Detail, mints: &MintMap) {
                                 program,
                                 path,
                                 transfers,
+                                ..
                             } => {
                                 table.add_row(vec![
                                     Cell::new(format!("  L[{i}]")),

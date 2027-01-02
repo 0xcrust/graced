@@ -15,8 +15,10 @@ use dflow_agg::{
     events::SwapEvent,
 };
 
-pub fn parse<T: SolanaInstruction>(view: IxView<T>) -> Result<Option<AggregatorSwap>, ParseError> {
-    let IxView { ix, ref keys, .. } = view;
+pub fn parse<T: SolanaInstruction>(
+    view: &IxView<T>,
+) -> Result<Option<AggregatorSwap<T>>, ParseError> {
+    let IxView { ix, keys, .. } = view;
     let data = ix.data()?;
     if data.len() < 8 {
         return Ok(None);

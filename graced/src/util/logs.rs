@@ -17,6 +17,12 @@ pub struct TxLogs {
     parsed: Arc<OnceCell<ParsedLogs>>,
 }
 
+impl std::fmt::Debug for TxLogs {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "TxLogs")
+    }
+}
+
 type InstructionCalls<'a> = Vec<InstructionCall<'a>>;
 
 self_cell::self_cell!(

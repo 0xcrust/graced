@@ -16,8 +16,10 @@ const _SWAP_DETAILS: &[u8] = &[101, 204, 239, 162, 252, 46, 220, 138];
 
 const _SWAP_DETAILS_V3: &[u8] = &[79, 62, 249, 87, 62, 217, 136, 30];
 
-pub fn parse<T: SolanaInstruction>(view: IxView<T>) -> Result<Option<AggregatorSwap>, ParseError> {
-    let IxView { ix, ref keys, .. } = view;
+pub fn parse<T: SolanaInstruction>(
+    view: &IxView<T>,
+) -> Result<Option<AggregatorSwap<T>>, ParseError> {
+    let IxView { ix, keys, .. } = view;
 
     let data = ix.data()?;
 

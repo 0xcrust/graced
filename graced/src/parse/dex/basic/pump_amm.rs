@@ -11,7 +11,7 @@ const BUY_EXACT_QUOTE_IN: &[u8] = &[198, 46, 21, 82, 180, 217, 232, 112];
 
 const SELL: &[u8] = &[51, 230, 133, 164, 1, 127, 131, 173];
 
-pub fn parse<T: SolanaInstruction>(view: IxView<T>) -> Result<Option<DexSwap>, ParseError> {
+pub fn parse<T: SolanaInstruction>(view: &IxView<T>) -> Result<Option<DexSwap>, ParseError> {
     let IxView {
         ix, keys, balance, ..
     } = view;
@@ -26,7 +26,7 @@ pub fn parse<T: SolanaInstruction>(view: IxView<T>) -> Result<Option<DexSwap>, P
         _ => return Ok(None),
     };
 
-    let info = get_swap_info(&balance, &keys, ix, base_vault, quote_vault, user, true)?
+    let info = get_swap_info(balance, keys, ix, base_vault, quote_vault, user, true)?
         .ok_or(ParseError::NoDetailsFound)?;
 
     Ok(Some(DexSwap {

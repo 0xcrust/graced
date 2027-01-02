@@ -8,8 +8,10 @@ use crate::{
 
 const SWAP_DISCRIMINATOR: u8 = 0;
 
-pub fn parse<T: SolanaInstruction>(view: IxView<T>) -> Result<Option<AggregatorSwap>, ParseError> {
-    let IxView { ix, ref keys, .. } = view;
+pub fn parse<T: SolanaInstruction>(
+    view: &IxView<T>,
+) -> Result<Option<AggregatorSwap<T>>, ParseError> {
+    let IxView { ix, keys, .. } = view;
 
     let data = ix.data()?;
 

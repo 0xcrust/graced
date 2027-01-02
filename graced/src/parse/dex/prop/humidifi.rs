@@ -9,12 +9,9 @@ use crate::{
     util::accounts::InstructionAccounts,
 };
 
-pub fn parse<T: SolanaInstruction>(ix: IxView<T>) -> Result<Option<DexSwap>, ParseError> {
+pub fn parse<T: SolanaInstruction>(ix: &IxView<T>) -> Result<Option<DexSwap>, ParseError> {
     let IxView {
-        ix,
-        ref keys,
-        balance,
-        ..
+        ix, keys, balance, ..
     } = ix;
 
     let accs = InstructionAccounts::new(keys.clone(), ix.accounts(), ix.program_id())?;
@@ -24,7 +21,7 @@ pub fn parse<T: SolanaInstruction>(ix: IxView<T>) -> Result<Option<DexSwap>, Par
         (accs[0], accs[1], accs[2], accs[3]);
 
     let Some(swap_info) = get_swap_info(
-        &balance,
+        balance,
         keys,
         ix,
         pool_base_token_account,

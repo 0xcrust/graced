@@ -14,7 +14,7 @@ const SWAP_BASE_OUT: &[u8] = &[55, 217, 98, 86, 163, 74, 180, 173];
 
 const SWAP_EVENT: &[u8] = &[64, 198, 205, 232, 38, 8, 113, 226];
 
-pub fn parse<T: SolanaInstruction>(view: IxView<T>) -> Result<Option<DexSwap>, ParseError> {
+pub fn parse<T: SolanaInstruction>(view: &IxView<T>) -> Result<Option<DexSwap>, ParseError> {
     let IxView { ix, keys, .. } = &view;
 
     let data = ix.data()?;
@@ -27,7 +27,7 @@ pub fn parse<T: SolanaInstruction>(view: IxView<T>) -> Result<Option<DexSwap>, P
         _ => return Ok(None),
     };
 
-    let swap = parse_log(&view)
+    let swap = parse_log(view)
         .ok()
         .flatten()
         .and_then(|(base, exts)| match exts {
@@ -61,7 +61,7 @@ pub fn parse<T: SolanaInstruction>(view: IxView<T>) -> Result<Option<DexSwap>, P
         None => get_swap_info(
             &view.balance,
             &view.keys,
-            view.ix,
+            &view.ix,
             input_vault,
             output_vault,
             user,

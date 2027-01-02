@@ -12,7 +12,7 @@ const SWAP_EXACT_OUT2: &[u8] = &[43, 215, 247, 132, 137, 60, 243, 81];
 const SWAP_WITH_PRICE_IMPACT: &[u8] = &[56, 173, 230, 208, 173, 228, 156, 205];
 const SWAP_WITH_PRICE_IMPACT2: &[u8] = &[74, 98, 192, 214, 177, 51, 75, 51];
 
-pub fn parse<T: SolanaInstruction>(view: IxView<T>) -> Result<Option<DexSwap>, ParseError> {
+pub fn parse<T: SolanaInstruction>(view: &IxView<T>) -> Result<Option<DexSwap>, ParseError> {
     let IxView {
         ix, keys, balance, ..
     } = view;
@@ -32,7 +32,7 @@ pub fn parse<T: SolanaInstruction>(view: IxView<T>) -> Result<Option<DexSwap>, P
         _ => return Ok(None),
     };
 
-    let info = get_swap_info(&balance, &keys, ix, vault_a, vault_b, user, true)?
+    let info = get_swap_info(balance, keys, ix, vault_a, vault_b, user, true)?
         .ok_or(ParseError::NoDetailsFound)?;
 
     Ok(Some(DexSwap {

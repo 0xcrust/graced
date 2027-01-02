@@ -13,7 +13,7 @@ const BUY_EXACT_SOL_IN: &[u8] = &[56, 252, 116, 8, 158, 223, 205, 95];
 
 const SELL: &[u8] = &[51, 230, 133, 164, 1, 127, 131, 173];
 
-pub fn parse<T: SolanaInstruction>(view: IxView<T>) -> Result<Option<DexSwap>, ParseError> {
+pub fn parse<T: SolanaInstruction>(view: &IxView<T>) -> Result<Option<DexSwap>, ParseError> {
     let IxView {
         ix, keys, balance, ..
     } = view;
