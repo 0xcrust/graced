@@ -130,6 +130,15 @@ impl<T> Routes<T> {
     }
 }
 
+impl<T> IntoIterator for Routes<T> {
+    type Item = Route<T>;
+    type IntoIter = std::vec::IntoIter<Route<T>>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.into_iter()
+    }
+}
+
 #[derive(Debug, Clone)]
 pub enum Route<T = StackIx> {
     Decoded {
