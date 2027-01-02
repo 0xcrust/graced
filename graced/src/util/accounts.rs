@@ -86,7 +86,7 @@ impl InstructionAccounts {
     /// Anchor's convention for an omitted optional account is to pass the
     /// *program's own id* in that slot rather than leaving it out.
     /// This reads the next account and maps that sentinel to `None`.
-    pub fn next_optional_account(&mut self) -> Result<Option<Pubkey>, KeyError> {
+    pub fn next_optional_address(&mut self) -> Result<Option<Pubkey>, KeyError> {
         let account = self.next_address()?;
         Ok((account != self.program_id).then_some(account))
     }
