@@ -11,7 +11,7 @@ use solana_pubkey::Pubkey;
 
 const EVENT_IX_TAG_LE: [u8; 8] = [228, 69, 165, 46, 81, 203, 154, 29];
 
-#[derive(Clone)]
+#[derive(Clone, Default)]
 pub struct TxLogs {
     meta: Arc<TxMetadata>,
     parsed: Arc<OnceCell<ParsedLogs>>,

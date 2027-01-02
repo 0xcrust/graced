@@ -92,7 +92,7 @@ impl SolanaTx {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct TxMetadata {
     pub err: Option<UiTransactionError>,
     pub fee: u64,

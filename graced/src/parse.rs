@@ -130,9 +130,23 @@ pub struct IxView<T> {
     balance: TxBalance,
 }
 
+impl<T> Default for IxView<T>
+where
+    T: Default,
+{
+    fn default() -> Self {
+        Self {
+            ix: T::default(),
+            keys: AccountKeys::default(),
+            logs: TxLogs::default(),
+            balance: TxBalance::default(),
+        }
+    }
+}
+
 impl<T: SolanaInstruction> IxView<T> {
     /// Builds a view over `ix` using the given shared parsing context.
-    fn new(ix: T, keys: AccountKeys, logs: TxLogs, balance: TxBalance) -> Self {
+    pub fn new(ix: T, keys: AccountKeys, logs: TxLogs, balance: TxBalance) -> Self {
         Self {
             ix,
             keys,
@@ -144,7 +158,7 @@ impl<T: SolanaInstruction> IxView<T> {
     /// Re-scopes an existing view to a different instruction `ix`, typically
     /// one of `from`'s inner instructions, cloning `from`'s shared context
     /// rather than rebuilding it.
-    fn new_cloned(ix: &T, from: &IxView<T>) -> IxView<T> {
+    pub fn new_cloned(ix: &T, from: &IxView<T>) -> IxView<T> {
         IxView {
             ix: ix.clone(),
             keys: from.keys.clone(),
@@ -154,7 +168,7 @@ impl<T: SolanaInstruction> IxView<T> {
     }
 
     /// Resolves the [`Pubkey`] of the program that owns this instruction.
-    fn program_id(&self) -> Result<Pubkey, ParseError> {
+    pub fn program_id(&self) -> Result<Pubkey, ParseError> {
         self.keys
             .get(self.ix.program_id() as usize)
             .copied()
@@ -163,7 +177,7 @@ impl<T: SolanaInstruction> IxView<T> {
 
     /// Resolves this instruction's program ID and classifies it as a known
     /// [`Program`].
-    fn program(&self) -> Result<Program, ParseError> {
+    pub fn program(&self) -> Result<Program, ParseError> {
         Ok(Program::from(self.program_id()?))
     }
 }
