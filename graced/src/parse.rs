@@ -178,7 +178,7 @@ pub enum Parsed<T = StackIx> {
 }
 
 /// A swap parsed from an AMM instruction.
-#[derive(Debug, Clone)]
+#[derive(Debug, Copy, Clone)]
 pub struct DexSwap {
     /// The account that initiated the swap.
     pub user: Pubkey,
