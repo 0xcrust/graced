@@ -124,10 +124,10 @@ fn parse_instruction_internal<T: SolanaInstruction>(
 /// the transaction's account keys, decoded program logs, and balance deltas.
 #[derive(Debug, Clone)]
 pub struct IxView<T> {
-    ix: T,
-    keys: AccountKeys,
-    logs: TxLogs,
-    balance: TxBalance,
+    pub ix: T,
+    pub keys: AccountKeys,
+    pub logs: TxLogs,
+    pub balance: TxBalance,
 }
 
 impl<T> Default for IxView<T>
